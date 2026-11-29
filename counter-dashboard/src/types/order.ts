@@ -1,3 +1,5 @@
+export type OrderType = 'dine-in' | 'takeaway';
+
 export type OrderStatus = 'new' | 'preparing' | 'ready' | 'served';
 
 export interface OrderAddOn {
@@ -20,6 +22,7 @@ export interface OrderLineItem {
 export interface OrderRecord {
   id: string;
   tokenNumber: number;
+  orderType?: OrderType;
   tableNumber: string;
   items: OrderLineItem[];
   notes?: string;

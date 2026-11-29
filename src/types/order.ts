@@ -18,6 +18,8 @@ export interface CartItem {
   preorder: boolean;
 }
 
+export type OrderType = 'dine-in' | 'takeaway';
+
 export type OrderStatus = 'new' | 'preparing' | 'ready' | 'served';
 
 export interface OrderLineItem {
@@ -35,6 +37,7 @@ export interface OrderRecord {
   id: string;
   /** Counter-only sequential token (1, 2, 3...) */
   tokenNumber: number;
+  orderType: OrderType;
   tableNumber: string;
   items: OrderLineItem[];
   notes?: string;
@@ -44,6 +47,7 @@ export interface OrderRecord {
 }
 
 export interface CreateOrderInput {
+  orderType: OrderType;
   tableNumber: string;
   items: OrderLineItem[];
   notes?: string;

@@ -17,12 +17,19 @@ export function getCounterWhatsAppNumber(): string {
  */
 export function buildCustomerWhatsAppUrl(
   phone: string,
-  order: Pick<OrderRecord, 'tableNumber' | 'items' | 'notes' | 'totalAmount'>
+  order: Pick<
+    OrderRecord,
+    'orderType' | 'tableNumber' | 'items' | 'notes' | 'totalAmount'
+  >
 ): string {
   const digits = phone.replace(/[^\d]/g, '');
   if (!digits) return '';
+  const locationLabel =
+    order.orderType === 'takeaway' || order.tableNumber === 'TAKEAWAY'
+      ? 'Takeaway'
+      : `Table ${order.tableNumber}`;
   const lines = [
-    `*Addaholic × Bakeaholic — Table ${order.tableNumber}*`,
+    `*Addaholic × Bakeaholic — ${locationLabel}*`,
     ...order.items.map((item) => {
       const variant = item.variantLabel ? ` (${item.variantLabel})` : '';
       const addOns =

@@ -7,7 +7,9 @@ import {
   Minus,
   Plus,
   Send,
+  ShoppingBag,
   Trash2,
+  Utensils,
   X,
 } from 'lucide-react';
 import { getCartLineUnitPrice, useCart } from '../../context/cartHelpers';
@@ -17,7 +19,7 @@ import {
   getCounterWhatsAppNumber,
   submitTableOrder,
 } from '../../services/orderService';
-import type { OrderRecord } from '../../types/order';
+import type { OrderRecord, OrderType } from '../../types/order';
 import { DietaryMark } from '../BrandIllustrations';
 
 interface OrderSheetProps {
@@ -39,6 +41,7 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
   } = useCart();
   const reducedMotion = usePrefersReducedMotion();
 
+  const [orderType, setOrderType] = useState<OrderType>('dine-in');
   const [tableInput, setTableInput] = useState<string>(initialTable ?? '');
   const [notes, setNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
@@ -68,24 +71,32 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
     e.preventDefault();
     setError(null);
 
-    const cleanedTable = tableInput
-      .trim()
-      .replace(/[^a-zA-Z0-9_-]/g, '')
-      .slice(0, 12);
-
-    if (!cleanedTable) {
-      setError('Please enter or tap your table number before placing the order.');
-      return;
-    }
     if (items.length === 0) {
       setError('Add at least one item to place an order.');
       return;
     }
 
+    let resolvedTable = 'TAKEAWAY';
+    if (orderType === 'dine-in') {
+      const cleanedTable = tableInput
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .slice(0, 12);
+
+      if (!cleanedTable) {
+        setError(
+          'Please enter your table number or switch to Takeaway before placing the order.'
+        );
+        return;
+      }
+      resolvedTable = cleanedTable;
+    }
+
     setSubmitting(true);
     try {
       const { order } = await submitTableOrder({
-        tableNumber: cleanedTable,
+        orderType,
+        tableNumber: resolvedTable,
         items: toOrderLineItems(),
         notes: notes.trim() || undefined,
         totalAmount,
@@ -110,6 +121,10 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
       ? buildCustomerWhatsAppUrl(whatsappNumber, confirmedOrder)
       : '';
 
+  const isConfirmedTakeaway =
+    confirmedOrder?.orderType === 'takeaway' ||
+    confirmedOrder?.tableNumber === 'TAKEAWAY';
+
   return (
     <AnimatePresence>
       {open && (
@@ -117,7 +132,7 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
           className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Review and place table order"
+          aria-label="Review and place order"
         >
           {/* Backdrop */}
           <motion.div
@@ -144,12 +159,12 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
                   className="text-xl font-bold text-[#FFCC00]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  {confirmedOrder ? 'Order Sent to Counter' : 'Your Table Order'}
+                  {confirmedOrder ? 'Order Sent to Counter' : 'Your Order'}
                 </h2>
                 <p className="text-xs text-[#F5E7CE]/90">
                   {confirmedOrder
-                    ? 'Sit back — our kitchen has received your order.'
-                    : 'Review your items & confirm your table number.'}
+                    ? 'Our kitchen has received your order.'
+                    : 'Review your items & choose Table or Takeaway.'}
                 </p>
               </div>
               <button
@@ -172,16 +187,22 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
 
                   <div>
                     <span className="inline-block rounded-sm border border-[#FFCC00] bg-[#25211D] px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-[#FFCC00]">
-                      Table {confirmedOrder.tableNumber}
+                      {isConfirmedTakeaway
+                        ? 'Takeaway'
+                        : `Table ${confirmedOrder.tableNumber}`}
                     </span>
                     <h3
                       className="mt-2 text-2xl font-bold text-[#F5E7CE]"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
-                      Order Placed for Table {confirmedOrder.tableNumber}
+                      {isConfirmedTakeaway
+                        ? 'Takeaway Order Placed'
+                        : `Order Placed for Table ${confirmedOrder.tableNumber}`}
                     </h3>
                     <p className="mt-1 text-sm text-[#D5C3A8]">
-                      Your order has been sent directly to the counter. Our staff will bring it to your table shortly.
+                      {isConfirmedTakeaway
+                        ? 'Your takeaway order has been sent directly to the counter. Please collect it from the counter when ready.'
+                        : 'Your order has been sent directly to the counter. Our staff will bring it to your table shortly.'}
                     </p>
                   </div>
 
@@ -362,58 +383,117 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       maxLength={140}
-                      placeholder="e.g. Less sugar in chai, extra spicy..."
+                      placeholder={
+                        orderType === 'takeaway'
+                          ? 'e.g. Your name, less sugar in chai, extra tissue...'
+                          : 'e.g. Less sugar in chai, extra spicy...'
+                      }
                       className="mt-1 min-h-[42px] w-full rounded-sm border border-[#3D352B] bg-[#25211D] px-3 text-sm text-[#F5E7CE] placeholder-[#D5C3A8]/55 focus:border-[#FFCC00] focus:outline-none"
                     />
                   </div>
 
-                  {/* Mandatory Table Number Confirmation */}
+                  {/* Order Type: Dine-In (Table) vs Takeaway */}
                   <div className="rounded-sm border-2 border-[#641321] bg-[#25211D] p-3">
-                    <label
-                      htmlFor="order-table-number"
-                      className="block text-xs font-extrabold uppercase tracking-wider text-[#FFCC00]"
-                    >
-                      Confirm Your Table Number *
-                    </label>
-                    <p className="mt-0.5 text-[11px] text-[#D5C3A8]">
-                      Required before placing your order so we serve it to the right table.
-                    </p>
+                    <span className="block text-xs font-extrabold uppercase tracking-wider text-[#FFCC00]">
+                      Order Option *
+                    </span>
 
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {QUICK_TABLES.map((tbl) => {
-                        const active = tableInput.trim() === tbl;
-                        return (
-                          <button
-                            key={tbl}
-                            type="button"
-                            onClick={() => {
-                              setTableInput(tbl);
-                              setError(null);
-                            }}
-                            className={`min-h-[36px] min-w-[40px] rounded-sm border px-2 text-xs font-extrabold transition-colors ${
-                              active
-                                ? 'border-[#FFCC00] bg-[#FFCC00] text-[#141310]'
-                                : 'border-[#3D352B] bg-[#141310] text-[#D5C3A8] hover:border-[#FFCC00]'
-                            }`}
-                          >
-                            {tbl}
-                          </button>
-                        );
-                      })}
+                    <div
+                      role="radiogroup"
+                      aria-label="Order type"
+                      className="mt-2 grid grid-cols-2 gap-2"
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={orderType === 'dine-in'}
+                        onClick={() => {
+                          setOrderType('dine-in');
+                          setError(null);
+                        }}
+                        className={`flex min-h-[44px] items-center justify-center gap-2 rounded-sm border-2 px-3 text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                          orderType === 'dine-in'
+                            ? 'border-[#FFCC00] bg-[#FFCC00] text-[#141310]'
+                            : 'border-[#3D352B] bg-[#141310] text-[#D5C3A8] hover:border-[#985B32]'
+                        }`}
+                      >
+                        <Utensils className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Table Dine-In</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={orderType === 'takeaway'}
+                        onClick={() => {
+                          setOrderType('takeaway');
+                          setError(null);
+                        }}
+                        className={`flex min-h-[44px] items-center justify-center gap-2 rounded-sm border-2 px-3 text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                          orderType === 'takeaway'
+                            ? 'border-[#FFCC00] bg-[#FFCC00] text-[#141310]'
+                            : 'border-[#3D352B] bg-[#141310] text-[#D5C3A8] hover:border-[#985B32]'
+                        }`}
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Takeaway</span>
+                      </button>
                     </div>
 
-                    <input
-                      id="order-table-number"
-                      type="text"
-                      required
-                      value={tableInput}
-                      onChange={(e) => {
-                        setTableInput(e.target.value);
-                        if (error) setError(null);
-                      }}
-                      placeholder="Enter table number (e.g. 01, 09, A2)"
-                      className="mt-2.5 min-h-[44px] w-full rounded-sm border border-[#3D352B] bg-[#141310] px-3 text-sm font-bold text-[#FFCC00] placeholder-[#D5C3A8]/50 focus:border-[#FFCC00] focus:outline-none"
-                    />
+                    {orderType === 'dine-in' ? (
+                      <div className="mt-3 border-t border-[#3D352B] pt-3">
+                        <label
+                          htmlFor="order-table-number"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#F5E7CE]"
+                        >
+                          Confirm Your Table Number *
+                        </label>
+
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {QUICK_TABLES.map((tbl) => {
+                            const active = tableInput.trim() === tbl;
+                            return (
+                              <button
+                                key={tbl}
+                                type="button"
+                                onClick={() => {
+                                  setTableInput(tbl);
+                                  setError(null);
+                                }}
+                                className={`min-h-[36px] min-w-[40px] rounded-sm border px-2 text-xs font-extrabold transition-colors ${
+                                  active
+                                    ? 'border-[#FFCC00] bg-[#FFCC00] text-[#141310]'
+                                    : 'border-[#3D352B] bg-[#141310] text-[#D5C3A8] hover:border-[#FFCC00]'
+                                }`}
+                              >
+                                {tbl}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <input
+                          id="order-table-number"
+                          type="text"
+                          value={tableInput}
+                          onChange={(e) => {
+                            setTableInput(e.target.value);
+                            if (error) setError(null);
+                          }}
+                          placeholder="Enter table number (e.g. 01, 09, A2)"
+                          className="mt-2.5 min-h-[44px] w-full rounded-sm border border-[#3D352B] bg-[#141310] px-3 text-sm font-bold text-[#FFCC00] placeholder-[#D5C3A8]/50 focus:border-[#FFCC00] focus:outline-none"
+                        />
+                      </div>
+                    ) : (
+                      <div className="mt-3 rounded-sm border border-dashed border-[#FFCC00]/50 bg-[#141310] px-3 py-2.5 text-xs text-[#F5E7CE]">
+                        <p className="font-bold text-[#FFCC00]">
+                          Takeaway Selected
+                        </p>
+                        <p className="mt-0.5 text-[#D5C3A8]">
+                          No table number needed — your order will be sent straight to the counter for takeaway pickup.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {error && (
@@ -451,7 +531,9 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
                   <span>
                     {submitting
                       ? 'Sending to Counter...'
-                      : `Place Order · ₹${totalAmount}`}
+                      : orderType === 'takeaway'
+                        ? `Place Takeaway Order · ₹${totalAmount}`
+                        : `Place Order · ₹${totalAmount}`}
                   </span>
                 </button>
               </div>

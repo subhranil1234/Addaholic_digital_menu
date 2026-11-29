@@ -5,6 +5,7 @@ import {
   Clock,
   RefreshCw,
   Settings,
+  ShoppingBag,
   Trash2,
   Wifi,
 } from 'lucide-react';
@@ -349,6 +350,14 @@ export function App() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {visibleOrders.map((order) => {
                 const meta = STATUS_BADGE[order.status];
+                const isTakeaway =
+                  order.orderType === 'takeaway' ||
+                  order.tableNumber.toUpperCase() === 'TAKEAWAY';
+                const nextButtonLabel =
+                  meta.next === 'served' && isTakeaway
+                    ? 'Mark Picked Up'
+                    : meta.nextLabel;
+
                 return (
                   <article
                     key={order.id}
@@ -365,10 +374,17 @@ export function App() {
                             TOKEN {formatTokenNumber(order.tokenNumber)}
                           </span>
                           <div>
-                            <p className="text-base font-extrabold text-[#F5E7CE]">
-                              Table {order.tableNumber}
-                            </p>
-                            <p className="text-[11px] text-[#D5C3A8]">
+                            {isTakeaway ? (
+                              <span className="inline-flex items-center gap-1 rounded-sm border border-[#B94E32] bg-[#B94E32] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-[#F5E7CE]">
+                                <ShoppingBag className="h-3 w-3" aria-hidden="true" />
+                                TAKEAWAY
+                              </span>
+                            ) : (
+                              <p className="text-base font-extrabold text-[#F5E7CE]">
+                                Table {order.tableNumber}
+                              </p>
+                            )}
+                            <p className="mt-0.5 text-[11px] text-[#D5C3A8]">
                               {formatTime(order.createdAt)}
                             </p>
                           </div>
@@ -440,7 +456,7 @@ export function App() {
                           }
                           className="inline-flex min-h-[40px] items-center rounded-sm border border-[#641321] bg-[#FFCC00] px-3.5 text-xs font-extrabold uppercase tracking-wider text-[#141310] brutal-press"
                         >
-                          {meta.nextLabel}
+                          {nextButtonLabel}
                         </button>
                       )}
                     </div>

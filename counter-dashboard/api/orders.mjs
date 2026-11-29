@@ -70,10 +70,12 @@ function readJsonBody(req) {
 }
 
 function mapSupabaseRow(row) {
+  const isTakeaway = String(row.table_number || '').toUpperCase() === 'TAKEAWAY';
   return {
     id: row.id,
     tokenNumber: row.token_number,
-    tableNumber: row.table_number,
+    orderType: isTakeaway ? 'takeaway' : 'dine-in',
+    tableNumber: isTakeaway ? 'TAKEAWAY' : row.table_number,
     items: Array.isArray(row.items) ? row.items : [],
     notes: row.notes || undefined,
     totalAmount: Number(row.total_amount),
@@ -110,11 +112,15 @@ async function handleSupabase(req, res, url, serviceKey) {
     const latestRows = await latestResp.json();
     const nextToken = latestRows.length > 0 ? Number(latestRows[0].token_number) + 1 : 1;
 
+    const isTakeaway =
+      body.orderType === 'takeaway' ||
+      String(body.tableNumber || '').trim().toUpperCase() === 'TAKEAWAY';
+
     const newRow = {
       id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       token_number: nextToken,
       token_date: today,
-      table_number: String(body.tableNumber || '').trim(),
+      table_number: isTakeaway ? 'TAKEAWAY' : String(body.tableNumber || '').trim(),
       items: body.items || [],
       notes: body.notes ? String(body.notes).trim() : null,
       total_amount: Number(body.totalAmount || 0),
@@ -222,10 +228,15 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const body = await readJsonBody(req);
-    const tableNumber = String(body.tableNumber || '').trim();
+    const isTakeaway =
+      body.orderType === 'takeaway' ||
+      String(body.tableNumber || '').trim().toUpperCase() === 'TAKEAWAY';
+    const tableNumber = isTakeaway
+      ? 'TAKEAWAY'
+      : String(body.tableNumber || '').trim();
     if (!tableNumber || !Array.isArray(body.items) || body.items.length === 0) {
       res.statusCode = 400;
-      res.end(JSON.stringify({ error: 'Table number and items are required.' }));
+      res.end(JSON.stringify({ error: 'Table number or takeaway and items are required.' }));
       return;
     }
 
@@ -233,6 +244,7 @@ export default async function handler(req, res) {
     const order = {
       id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       tokenNumber: store.seq,
+      orderType: isTakeaway ? 'takeaway' : 'dine-in',
       tableNumber,
       items: body.items,
       notes: body.notes ? String(body.notes).trim() : undefined,
