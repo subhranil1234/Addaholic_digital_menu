@@ -12,6 +12,9 @@ import {
 import {
   clearCounterOrders,
   fetchCounterOrders,
+  getCounterApiEndpoint,
+  LIVE_MENU_API_URL,
+  setCounterApiEndpoint,
   updateOrderStatus,
   type SyncMode,
 } from './services/counterService';
@@ -91,6 +94,10 @@ export function App() {
   const [filter, setFilter] = useState<'active' | 'all'>('active');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [showSetup, setShowSetup] = useState<boolean>(false);
+  const [apiInput, setApiInput] = useState<string>(() => {
+    const current = getCounterApiEndpoint();
+    return current === '/api/orders' ? '' : current;
+  });
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,6 +173,13 @@ export function App() {
       prev.map((o) => (o.id === id ? { ...o, status } : o))
     );
     await updateOrderStatus(id, status);
+  };
+
+  const handleConnectEndpoint = (url: string) => {
+    setCounterApiEndpoint(url);
+    setApiInput(url);
+    knownIdsRef.current = null;
+    void refreshOrders();
   };
 
   const visibleOrders = useMemo(() => {
@@ -301,25 +315,83 @@ export function App() {
             </div>
           </div>
 
+          {syncMode !== 'supabase' && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#FFCC00]/60 bg-[#641321]/35 p-3 text-xs">
+              <div>
+                <p className="font-bold text-[#FFCC00]">
+                  Currently in {syncLabel} — not reading live Vercel/Supabase orders yet
+                </p>
+                <p className="mt-0.5 text-[#D5C3A8]">
+                  Click to pull live orders directly from your deployed menu database, or add Supabase keys in Setup.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleConnectEndpoint(LIVE_MENU_API_URL)}
+                className="inline-flex min-h-[40px] shrink-0 items-center rounded-sm border border-[#FFCC00] bg-[#FFCC00] px-3.5 text-xs font-extrabold uppercase tracking-wider text-[#141310] brutal-press"
+              >
+                Connect Live Menu DB
+              </button>
+            </div>
+          )}
+
           {showSetup && (
-            <div className="mt-4 rounded-sm border border-[#3D352B] bg-[#141310] p-4 text-xs text-[#D5C3A8]">
-              <p className="font-bold text-[#FFCC00]">
-                Connecting Your Separately Hosted Menu &amp; Counter Dashboard on Vercel:
-              </p>
-              <ol className="mt-1.5 list-inside list-decimal space-y-1">
-                <li>
-                  Run <code className="text-[#FFCC00]">supabase-schema.sql</code> in a free Supabase SQL Editor.
-                </li>
-                <li>
-                  Add <code className="text-[#FFCC00]">SUPABASE_URL</code> and{' '}
-                  <code className="text-[#FFCC00]">SUPABASE_SERVICE_ROLE_KEY</code> to{' '}
-                  <strong>both</strong> Vercel projects (Menu &amp; Counter Dashboard).
-                </li>
-                <li>
-                  Or set <code className="text-[#FFCC00]">VITE_ORDERS_API_URL</code> on the Customer Menu Vercel project to{' '}
-                  <code className="text-[#FFCC00]">https://your-counter-dashboard.vercel.app/api/orders</code>.
-                </li>
-              </ol>
+            <div className="mt-4 space-y-3 rounded-sm border border-[#3D352B] bg-[#141310] p-4 text-xs text-[#D5C3A8]">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleConnectEndpoint(apiInput);
+                }}
+                className="space-y-2"
+              >
+                <label
+                  htmlFor="counter-api-url"
+                  className="block font-bold uppercase tracking-wider text-[#FFCC00]"
+                >
+                  Orders API Endpoint (Leave blank for local / same-origin /api/orders)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    id="counter-api-url"
+                    type="url"
+                    value={apiInput}
+                    onChange={(e) => setApiInput(e.target.value)}
+                    placeholder={LIVE_MENU_API_URL}
+                    className="min-h-[40px] flex-1 rounded-sm border border-[#3D352B] bg-[#25211D] px-3 text-xs text-[#F5E7CE]"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[40px] rounded-sm border border-[#FFCC00] bg-[#FFCC00] px-3 text-xs font-extrabold text-[#141310]"
+                  >
+                    Save Endpoint
+                  </button>
+                  {apiInput && (
+                    <button
+                      type="button"
+                      onClick={() => handleConnectEndpoint('')}
+                      className="min-h-[40px] rounded-sm border border-[#3D352B] bg-[#25211D] px-3 text-xs font-semibold text-[#D5C3A8]"
+                    >
+                      Use Local
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <div className="border-t border-[#3D352B] pt-3">
+                <p className="font-bold text-[#FFCC00]">
+                  Or connect directly via Supabase Env Vars on Vercel:
+                </p>
+                <ol className="mt-1.5 list-inside list-decimal space-y-1">
+                  <li>
+                    Run <code className="text-[#FFCC00]">supabase-schema.sql</code> in Supabase SQL Editor.
+                  </li>
+                  <li>
+                    Add <code className="text-[#FFCC00]">SUPABASE_URL</code> and{' '}
+                    <code className="text-[#FFCC00]">SUPABASE_SERVICE_ROLE_KEY</code> to{' '}
+                    <strong>both</strong> Vercel projects (Menu &amp; Counter Dashboard).
+                  </li>
+                </ol>
+              </div>
             </div>
           )}
 

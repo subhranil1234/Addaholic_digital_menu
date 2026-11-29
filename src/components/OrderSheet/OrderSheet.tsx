@@ -67,8 +67,7 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
     onClose();
   };
 
-  const handlePlaceOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitOrderNow = async () => {
     setError(null);
 
     if (items.length === 0) {
@@ -113,6 +112,11 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePlaceOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitOrderNow();
   };
 
   const whatsappNumber = getCounterWhatsAppNumber();
@@ -522,8 +526,8 @@ export function OrderSheet({ open, initialTable, onClose }: OrderSheetProps) {
                 </button>
 
                 <button
-                  type="submit"
-                  form="place-order-form"
+                  type="button"
+                  onClick={() => void submitOrderNow()}
                   disabled={submitting}
                   className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-sm border-2 border-[#641321] bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#141310] brutal-shadow-burgundy brutal-press disabled:opacity-60"
                 >
