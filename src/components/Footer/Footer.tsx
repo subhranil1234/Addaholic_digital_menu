@@ -1,0 +1,31 @@
+import { OriginalLogoImage } from '../BrandIllustrations';
+
+export function Footer() {
+  return (
+    <footer className="mt-12 border-t-2 border-[#3D352B] bg-[#1A1713] px-4 py-8 text-center">
+      <div className="mx-auto flex max-w-4xl flex-col items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <OriginalLogoImage className="h-9 w-9" />
+          <span className="h-5 w-px bg-[#3D352B]" aria-hidden="true" />
+          <span
+            className="text-xl font-bold text-[#FFCC00]"
+            style={{ fontFamily: 'var(--font-hand)' }}
+          >
+            Good food. Great adda.
+          </span>
+        </div>
+
+        <p className="rounded-sm border border-[#641321] bg-[#641321]/30 px-4 py-2 text-sm font-semibold text-[#F5E7CE]">
+          Please place your order with our staff.
+        </p>
+
+        <p
+          className="text-sm font-semibold tracking-wide text-[#D5C3A8]"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          Addaholic Café × Bakeaholic Bakery.
+        </p>
+      </div>
+    </footer>
+  );
+}
