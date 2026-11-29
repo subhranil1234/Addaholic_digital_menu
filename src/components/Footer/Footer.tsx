@@ -1,12 +1,6 @@
-import { ClipboardList } from 'lucide-react';
 import { OriginalLogoImage } from '../BrandIllustrations';
 
-interface FooterProps {
-  onNavigate?: (path: string) => void;
-  isCounterPage?: boolean;
-}
-
-export function Footer({ onNavigate, isCounterPage = false }: FooterProps) {
+export function Footer() {
   return (
     <footer className="mt-12 border-t-2 border-[#3D352B] bg-[#1A1713] px-4 pt-8 pb-24 text-center">
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-3">
@@ -31,20 +25,6 @@ export function Footer({ onNavigate, isCounterPage = false }: FooterProps) {
         >
           Addaholic Café × Bakeaholic Bakery.
         </p>
-
-        {onNavigate && (
-          <a
-            href={isCounterPage ? '/' : '/counter'}
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate(isCounterPage ? '/' : '/counter');
-            }}
-            className="mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-sm border border-[#3D352B] px-3 py-1.5 text-xs font-medium text-[#D5C3A8] hover:border-[#FFCC00] hover:text-[#FFCC00]"
-          >
-            <ClipboardList className="h-3.5 w-3.5 text-[#FFCC00]" aria-hidden="true" />
-            <span>{isCounterPage ? 'Customer Menu' : 'Counter Board'}</span>
-          </a>
-        )}
       </div>
     </footer>
   );
