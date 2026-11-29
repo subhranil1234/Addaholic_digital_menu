@@ -23,6 +23,7 @@ import { MenuSection } from '../components/MenuSection/MenuSection';
 import { BakeryDoodle } from '../components/BrandIllustrations';
 import { useScrollSpy } from '../hooks/useScrollSpy';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { useCart } from '../context/cartHelpers';
 
 interface MenuPageProps {
   activeBrand: BrandId;
@@ -34,6 +35,7 @@ export function MenuPage({ activeBrand, onSelectBrand }: MenuPageProps) {
   const [dietaryFilter, setDietaryFilter] = useState<DietaryFilterValue>('all');
   const [showBackToTop, setShowBackToTop] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const { totalCount } = useCart();
 
   const cafeItems = useMemo(() => getItemsForBrand('addaholic-cafe'), []);
   const bakeryItems = useMemo(() => getItemsForBrand('bakeaholic-bakery'), []);
@@ -283,7 +285,9 @@ export function MenuPage({ activeBrand, onSelectBrand }: MenuPageProps) {
               })
             }
             aria-label="Back to top"
-            className="fixed right-4 bottom-5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-sm border-2 border-[#641321] bg-[#FFCC00] text-[#141310] brutal-shadow-burgundy brutal-press focus-visible:outline-2 focus-visible:outline-[#F5E7CE]"
+            className={`fixed right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-sm border-2 border-[#641321] bg-[#FFCC00] text-[#141310] brutal-shadow-burgundy brutal-press focus-visible:outline-2 focus-visible:outline-[#F5E7CE] ${
+              totalCount > 0 ? 'bottom-20' : 'bottom-5'
+            }`}
           >
             <ArrowUp className="h-5 w-5" aria-hidden="true" />
           </motion.button>

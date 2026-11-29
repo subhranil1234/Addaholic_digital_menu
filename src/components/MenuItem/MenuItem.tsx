@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Clock } from 'lucide-react';
+import { ChevronDown, Clock, Minus, Plus } from 'lucide-react';
 import type { MenuItem as MenuItemType } from '../../data/menu';
 import { DietaryMark } from '../BrandIllustrations';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { buildCartKey, useCart } from '../../context/cartHelpers';
 
 interface MenuItemProps {
   item: MenuItemType;
@@ -14,11 +15,25 @@ export function MenuItem({ item, index }: MenuItemProps) {
   const [expanded, setExpanded] = useState(false);
   const descId = useId();
   const reducedMotion = usePrefersReducedMotion();
+  const { addItem, updateQuantity, getItemQuantity, items } = useCart();
 
   const hasMultipleVariants = Boolean(item.variants && item.variants.length > 1);
   const singleVariant =
     item.variants && item.variants.length === 1 ? item.variants[0] : null;
   const hasDescription = Boolean(item.description);
+
+  const singleCartKey = buildCartKey(item.id, undefined, []);
+  const singleTotalQty = getItemQuantity(item.id);
+  const baseLineExists = items.some((c) => c.cartKey === singleCartKey);
+
+  const handleDecrementSingle = () => {
+    if (baseLineExists) {
+      updateQuantity(singleCartKey, -1);
+      return;
+    }
+    const matching = items.find((c) => c.itemId === item.id);
+    if (matching) updateQuantity(matching.cartKey, -1);
+  };
 
   return (
     <motion.article
@@ -60,23 +75,66 @@ export function MenuItem({ item, index }: MenuItemProps) {
                 )}
               </div>
 
-              {/* Variants row (e.g., Tea Small 50ml / Big 80ml) */}
+              {/* Multi-variant selectable chips (e.g., Tea Small 50ml / Big 80ml) */}
               {hasMultipleVariants && item.variants && (
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {item.variants.map((variant) => (
-                    <span
-                      key={variant.id}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-[#3D352B] bg-[#25211D] px-2 py-0.5 text-xs"
-                    >
-                      <span className="font-medium text-[#D5C3A8]">
-                        {variant.label}
-                        {variant.detail ? ` (${variant.detail})` : ''}
-                      </span>
-                      <span className="font-bold tabular-nums text-[#FFCC00]">
-                        ₹{variant.price}
-                      </span>
-                    </span>
-                  ))}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.variants.map((variant) => {
+                    const variantQty = getItemQuantity(item.id, variant.id);
+                    const variantCartKey = buildCartKey(item.id, variant.id, []);
+
+                    return (
+                      <div
+                        key={variant.id}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-sm border px-2 py-1 text-xs transition-colors ${
+                          variantQty > 0
+                            ? 'border-[#FFCC00] bg-[#641321]/75 text-[#F5E7CE]'
+                            : 'border-[#3D352B] bg-[#25211D] text-[#D5C3A8]'
+                        }`}
+                      >
+                        <span className="font-medium">
+                          {variant.label}
+                          {variant.detail ? ` (${variant.detail})` : ''}
+                        </span>
+                        <span className="font-bold tabular-nums text-[#FFCC00]">
+                          ₹{variant.price}
+                        </span>
+
+                        {variantQty === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => addItem(item, variant)}
+                            aria-label={`Add ${item.name} ${variant.label}`}
+                            className="ml-1 inline-flex h-7 items-center gap-0.5 rounded-[2px] border border-[#FFCC00] bg-[#FFCC00] px-2 text-[11px] font-extrabold text-[#141310] brutal-press"
+                          >
+                            <Plus className="h-3 w-3" aria-hidden="true" />
+                            Add
+                          </button>
+                        ) : (
+                          <div className="ml-1 inline-flex items-center gap-1 rounded-[2px] border border-[#FFCC00] bg-[#141310] px-1 py-0.5">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(variantCartKey, -1)}
+                              aria-label={`Remove one ${item.name} ${variant.label}`}
+                              className="flex h-6 w-6 items-center justify-center text-[#FFCC00] hover:bg-[#641321]"
+                            >
+                              <Minus className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                            <span className="min-w-[16px] text-center text-xs font-bold tabular-nums text-[#FFCC00]">
+                              {variantQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => addItem(item, variant)}
+                              aria-label={`Add one more ${item.name} ${variant.label}`}
+                              className="flex h-6 w-6 items-center justify-center text-[#FFCC00] hover:bg-[#641321]"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -119,12 +177,46 @@ export function MenuItem({ item, index }: MenuItemProps) {
           </AnimatePresence>
         </div>
 
-        {/* Right: Immediately readable aligned price */}
+        {/* Right: Immediately readable aligned price + Add / Quantity stepper */}
         {!hasMultipleVariants && (
-          <div className="shrink-0 pt-0.5 text-right">
-            <span className="inline-block rounded-sm bg-[#25211D] px-2 py-0.5 text-sm font-bold tabular-nums text-[#FFCC00] ring-1 ring-[#3D352B] sm:text-base">
+          <div className="flex shrink-0 items-center gap-2 pt-0.5">
+            <span className="inline-block rounded-sm bg-[#25211D] px-2 py-1 text-sm font-bold tabular-nums text-[#FFCC00] ring-1 ring-[#3D352B] sm:text-base">
               ₹{item.price}
             </span>
+
+            {singleTotalQty === 0 ? (
+              <button
+                type="button"
+                onClick={() => addItem(item)}
+                aria-label={`Add ${item.name} to order`}
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-sm border border-[#FFCC00] bg-[#FFCC00] px-2.5 py-1 text-xs font-extrabold text-[#141310] brutal-shadow-dark brutal-press focus-visible:outline-2 focus-visible:outline-[#F5E7CE]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Add</span>
+              </button>
+            ) : (
+              <div className="inline-flex min-h-[38px] items-center gap-1 rounded-sm border border-[#FFCC00] bg-[#641321] px-1 py-0.5 text-[#FFCC00] brutal-shadow-dark">
+                <button
+                  type="button"
+                  onClick={handleDecrementSingle}
+                  aria-label={`Remove one ${item.name}`}
+                  className="flex h-8 w-7 items-center justify-center rounded-[2px] hover:bg-[#141310]/40"
+                >
+                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span className="min-w-[18px] text-center text-xs font-extrabold tabular-nums">
+                  {singleTotalQty}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => addItem(item)}
+                  aria-label={`Add another ${item.name}`}
+                  className="flex h-8 w-7 items-center justify-center rounded-[2px] hover:bg-[#141310]/40"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
