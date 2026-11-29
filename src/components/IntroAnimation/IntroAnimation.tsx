@@ -47,11 +47,11 @@ export function IntroAnimation({ disabled = false, onComplete }: IntroAnimationP
 
     const curtainTimer = window.setTimeout(() => {
       setStage('curtain');
-    }, 820);
+    }, 4320);
 
     const endTimer = window.setTimeout(() => {
       dismiss();
-    }, 1220);
+    }, 4720);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') dismiss();
@@ -74,7 +74,7 @@ export function IntroAnimation({ disabled = false, onComplete }: IntroAnimationP
           aria-label="Addaholic brand welcome"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.2 }}
           className="fixed inset-0 z-50 overflow-hidden select-none"
         >
           {/* Skip mechanism — pinned outside the moving curtain so it never shifts under a tap */}
@@ -86,28 +86,28 @@ export function IntroAnimation({ disabled = false, onComplete }: IntroAnimationP
             Skip
           </button>
 
-          {/* Golden-yellow base background (0–800ms), sliding upward in curtain stage (800–1200ms) */}
+          {/* Golden-yellow base background (0–4320ms), sliding upward in curtain stage (4320–4720ms) */}
           <motion.div
             initial={{ y: '0%' }}
             animate={stage === 'curtain' ? { y: '-100%' } : { y: '0%' }}
-            transition={{ duration: 0.38, ease: [0.65, 0, 0.35, 1] }}
+            transition={{ duration: 0.4, ease: [0.65, 0, 0.35, 1] }}
             className="relative flex h-full w-full flex-col items-center justify-center bg-[#FFCC00] px-6 text-[#641321]"
           >
             {/* Burgundy secondary curtain edge */}
             <motion.div
               initial={{ scaleY: 0 }}
               animate={stage === 'curtain' ? { scaleY: 1 } : { scaleY: 0 }}
-              transition={{ duration: 0.24, ease: 'easeOut' }}
+              transition={{ duration: 0.26, ease: 'easeOut' }}
               style={{ originY: 1 }}
               className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-[#641321]"
               aria-hidden="true"
             />
 
-            {/* 400–800ms: Burgundy decorative editorial frame */}
+            {/* Burgundy decorative editorial frame */}
             <motion.div
               initial={{ scaleX: 0, opacity: 0 }}
               animate={{ scaleX: 1, opacity: 1 }}
-              transition={{ delay: 0.38, duration: 0.34, ease: 'easeOut' }}
+              transition={{ delay: 0.75, duration: 0.55, ease: 'easeOut' }}
               className="mb-4 flex w-56 items-center justify-center gap-2 sm:w-64"
               aria-hidden="true"
             >
@@ -116,31 +116,38 @@ export function IntroAnimation({ disabled = false, onComplete }: IntroAnimationP
               <span className="h-[2px] flex-1 bg-[#641321]" />
             </motion.div>
 
-            {/* 400–800ms: Delicate animated chai steam */}
+            {/* Delicate animated chai steam */}
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.36, duration: 0.3 }}
+              transition={{ delay: 0.7, duration: 0.5 }}
               className="-mb-2"
             >
               <ChaiSteamSvg className="h-8 w-14" stroke="#641321" />
             </motion.div>
 
-            {/* 0–400ms: Tactile stamp impression of original Addaholic logo */}
+            {/* Tactile stamp impression of original Addaholic logo */}
             <div className="relative flex items-center justify-center">
               <motion.div
-                initial={{ scale: 0.72, opacity: 0.7 }}
-                animate={{ scale: 1.24, opacity: 0 }}
-                transition={{ delay: 0.14, duration: 0.45, ease: 'easeOut' }}
+                initial={{ scale: 0.72, opacity: 0.75 }}
+                animate={{ scale: 1.32, opacity: 0 }}
+                transition={{ delay: 0.28, duration: 0.85, ease: 'easeOut' }}
                 className="pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#641321] sm:h-44 sm:w-44"
+                aria-hidden="true"
+              />
+              <motion.div
+                initial={{ scale: 0.78, opacity: 0.55 }}
+                animate={{ scale: 1.46, opacity: 0 }}
+                transition={{ delay: 0.55, duration: 1.05, ease: 'easeOut' }}
+                className="pointer-events-none absolute h-36 w-36 rounded-full border border-[#641321] sm:h-44 sm:w-44"
                 aria-hidden="true"
               />
 
               <motion.div
-                initial={{ scale: 1.38, rotate: -9, opacity: 0 }}
-                animate={{ scale: [1.38, 0.94, 1], rotate: [-9, 2, 0], opacity: 1 }}
+                initial={{ scale: 1.4, rotate: -9, opacity: 0 }}
+                animate={{ scale: [1.4, 0.94, 1], rotate: [-9, 2, 0], opacity: 1 }}
                 transition={{
-                  duration: 0.38,
+                  duration: 0.72,
                   times: [0, 0.68, 1],
                   ease: [0.22, 1, 0.36, 1],
                 }}
@@ -150,25 +157,34 @@ export function IntroAnimation({ disabled = false, onComplete }: IntroAnimationP
               </motion.div>
             </div>
 
-            {/* 400–800ms: Phrase reveal */}
+            {/* Phrase reveal */}
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.42, duration: 0.32, ease: 'easeOut' }}
+              transition={{ delay: 0.95, duration: 0.55, ease: 'easeOut' }}
               className="mt-4 text-center text-3xl font-bold text-[#641321] sm:text-4xl"
               style={{ fontFamily: 'var(--font-hand)' }}
             >
               Good food. Great adda.
             </motion.p>
 
-            {/* Bottom decorative burgundy line */}
+            {/* Bottom decorative burgundy line & brand subtitle */}
             <motion.div
               initial={{ scaleX: 0, opacity: 0 }}
               animate={{ scaleX: 1, opacity: 1 }}
-              transition={{ delay: 0.44, duration: 0.32, ease: 'easeOut' }}
+              transition={{ delay: 1.05, duration: 0.5, ease: 'easeOut' }}
               className="mt-3 h-[2px] w-40 bg-[#641321]/75"
               aria-hidden="true"
             />
+
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.55, duration: 0.5, ease: 'easeOut' }}
+              className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#641321]/85"
+            >
+              Addaholic Café × Bakeaholic Bakery
+            </motion.p>
           </motion.div>
         </motion.div>
       )}
